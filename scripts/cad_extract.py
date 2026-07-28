@@ -423,6 +423,33 @@ def associate_nearest_text(block_rows, text_rows):
               if t["text"].strip()]
     if not labels or len(block_rows) < 1:
         return
+    # A KD-tree turns the two nearest-neighbour searches from O(n^2) - which is
+    # ~50s on a 4500-block drawing - into O(n log n). The answer is identical:
+    # nearest is still nearest. Fall back to the plain loop if SciPy is absent.
+    try:
+        import numpy as np
+        from scipy.spatial import cKDTree
+    except ImportError:
+        _associate_bruteforce(block_rows, labels)
+        return
+
+    bpts = np.array([(b["x"], b["y"]) for b in block_rows], dtype=float)
+    tpts = np.array([(x, y) for x, y, _ in labels], dtype=float)
+    # Nearest text label to each block.
+    tdist, tidx = cKDTree(tpts).query(bpts, k=1)
+    # Nearest OTHER block: k=2 because the first hit is the block itself (d=0).
+    if len(block_rows) >= 2:
+        bdist, _ = cKDTree(bpts).query(bpts, k=2)
+        near_block = bdist[:, 1]
+    else:
+        near_block = np.full(len(block_rows), np.inf)
+    for i, b in enumerate(block_rows):
+        if tdist[i] <= near_block[i]:
+            b["near_text"] = labels[tidx[i]][2]
+
+
+def _associate_bruteforce(block_rows, labels):
+    """O(n^2) fallback for associate_nearest_text when SciPy is unavailable."""
     pts = [(b["x"], b["y"]) for b in block_rows]
     for i, b in enumerate(block_rows):
         bx, by = pts[i]
@@ -438,7 +465,6 @@ def associate_nearest_text(block_rows, text_rows):
             d = (ox - bx) ** 2 + (oy - by) ** 2
             if best_b is None or d < best_b:
                 best_b = d
-        # Accept the label only if it is at least as close as the nearest block.
         if best_b is None or best_t <= best_b:
             b["near_text"] = lbl
 

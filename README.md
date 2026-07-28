@@ -1,0 +1,56 @@
+# CAD → Excel Takeoff (a Claude skill)
+
+Turn a construction **CAD file into a structured Excel takeoff** — the counted
+list of elements an estimator normally builds by hand. Drawing in, spreadsheet
+out.
+
+A PDF drawing has thrown its data away. A CAD file still has it: every door is a
+named block, every dimension is a real measured value, and every element's layer
+tells you what trade it belongs to. This tool reads that data straight out and
+does the first-pass counting for you.
+
+## What it does
+
+- **Reads DWG and DXF** (DWG via the free ODA File Converter; DXF directly)
+- **Groups blocks into real line items** — collapses Revit's per-instance naming
+  and AutoCAD's xref-bind mangling so 30 identical columns are one line of qty 30
+- **Classifies by discipline and trade** from AIA/ISO layer names (Structural /
+  Columns, Architectural / Doors, …) with a sensible unit (EA, LM, m²)
+- **Quarantines annotation** — grid bubbles, section arrows and title blocks are
+  flagged and kept out of the priced rows
+- **Recovers MEP specs** — binds opaque electrical symbols to the rating text
+  beside them, turning a wall of codes into a real breaker schedule
+- **Flags confidence** — HIGH when the value was authored in the file, LOW when
+  it was inferred and a human should verify
+
+## Quick start
+
+```
+py -m pip install -r requirements.txt
+py scripts/cad_extract.py inputs/plan.dwg --out outputs/plan-takeoff.xlsx
+```
+
+Full setup (including the ODA install) is in [SETUP.md](SETUP.md). How the skill
+thinks and reads its own output is in [SKILL.md](SKILL.md).
+
+## Tested on real drawings
+
+Proven on real Revit, BIM and AutoCAD-electrical files. Accuracy was verified by
+converting a DWG and comparing every count against an independently exported DXF
+of the same drawing — every element matched. `scripts/test_normalise.py` holds
+the regression suite, every case taken from a real file.
+
+## Scope and honesty
+
+It counts **blocks**. If a drawing was exploded into raw lines there is nothing
+to count — and the tool says so rather than inventing numbers. MEP descriptions
+are inferred and flagged LOW. It is a fast first pass that saves the estimator
+hours, then a human confirms the flagged rows. It does not price anything — Rate
+and Total are always left blank.
+
+DGN (Bentley) is not supported; export DWG or DXF from MicroStation. See
+[LICENSING.md](LICENSING.md) for how this relates to other CAD tooling.
+
+## License
+
+MIT — see [LICENSE](LICENSE).

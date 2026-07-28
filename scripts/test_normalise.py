@@ -68,6 +68,18 @@ LAYER_CASES = [
     ("S-GRID-IDEN", "Annotation", "EA", ANNOTATION),
     ("A-GRID", "Annotation", "EA", ANNOTATION),
     ("A-WALL-PATT", "Annotation", "EA", ANNOTATION),
+    # Spanish layers (from the airport and stadium drawings).
+    ("A-puertas", "Doors", "EA", ELEMENT),
+    ("A-sanitarios", "Fixtures", "EA", ELEMENT),
+    ("A-mobiliario", "Furniture", "EA", ELEMENT),
+    ("A-mobiliario-equipos", "Furniture", "EA", ELEMENT),
+    ("A-muros", "Walls", "LM", ELEMENT),
+    ("A-columnas", "Columns", "EA", ELEMENT),
+    ("A-cotas", "Annotation", "EA", ANNOTATION),
+    ("A-niveles", "Annotation", "EA", ANNOTATION),
+    # Italian layers (from the emergency-hospital drawing).
+    ("ARREDI", "Furniture", "EA", ELEMENT),
+    ("A-porte", "Doors", "EA", ELEMENT),
     # Junk and non-standard layers must degrade quietly, not crash.
     ("0", "", "EA", UNKNOWN),
     ("hatch", "", "EA", UNKNOWN),

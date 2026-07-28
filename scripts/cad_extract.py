@@ -295,12 +295,55 @@ MAJOR_CODE = {
     "AREA": ("Areas", "m2"),
     "SITE": ("Site", "m2"),
     "PARK": ("Parking", "EA"),
+
+    # Spanish and Italian codes. Real drawings from Spanish- and Italian-
+    # speaking offices spell the layer out in full ('A-puertas', 'A-sanitarios',
+    # 'ARREDI') rather than using the 4-letter AIA code, so the discipline
+    # letter matched but the category was lost. Singular and plural both appear.
+    # -- Spanish --
+    "PUERTA": ("Doors", "EA"), "PUERTAS": ("Doors", "EA"),
+    "VENTANA": ("Windows / Glazing", "EA"), "VENTANAS": ("Windows / Glazing", "EA"),
+    "MURO": ("Walls", "LM"), "MUROS": ("Walls", "LM"),
+    "TABIQUE": ("Partitions", "LM"), "TABIQUES": ("Partitions", "LM"),
+    "COLUMNA": ("Columns", "EA"), "COLUMNAS": ("Columns", "EA"),
+    "VIGA": ("Beams", "LM"), "VIGAS": ("Beams", "LM"),
+    "LOSA": ("Slabs", "m2"), "LOSAS": ("Slabs", "m2"),
+    "PISO": ("Floor", "m2"), "PISOS": ("Floor", "m2"),
+    "TECHO": ("Roof", "m2"), "TECHOS": ("Roof", "m2"), "CUBIERTA": ("Roof", "m2"),
+    "ESCALERA": ("Stairs", "EA"), "ESCALERAS": ("Stairs", "EA"),
+    "MOBILIARIO": ("Furniture", "EA"), "MUEBLE": ("Furniture", "EA"),
+    "MUEBLES": ("Furniture", "EA"),
+    "EQUIPO": ("Equipment", "EA"), "EQUIPOS": ("Equipment", "EA"),
+    "SANITARIO": ("Fixtures", "EA"), "SANITARIOS": ("Fixtures", "EA"),
+    "APARATO": ("Fixtures", "EA"), "APARATOS": ("Fixtures", "EA"),
+    "ILUMINACION": ("Lighting", "EA"), "LUMINARIA": ("Lighting", "EA"),
+    "ESTACIONAMIENTO": ("Parking", "EA"),
+    # Spanish AIA-style 4-letter abbreviations (from the airport drawing).
+    "PRTA": ("Doors", "EA"), "VNTS": ("Windows / Glazing", "EA"),
+    "VNTN": ("Windows / Glazing", "EA"), "MBLS": ("Furniture", "EA"),
+    "CLMN": ("Columns", "EA"), "SNTR": ("Fixtures", "EA"),
+    "EQPO": ("Equipment", "EA"),
+    # -- Italian --
+    "PORTA": ("Doors", "EA"), "PORTE": ("Doors", "EA"),
+    "FINESTRA": ("Windows / Glazing", "EA"), "FINESTRE": ("Windows / Glazing", "EA"),
+    "MURI": ("Walls", "LM"), "PARETE": ("Walls", "LM"), "PARETI": ("Walls", "LM"),
+    "PILASTRO": ("Columns", "EA"), "PILASTRI": ("Columns", "EA"),
+    "TRAVE": ("Beams", "LM"), "TRAVI": ("Beams", "LM"),
+    "SOLAIO": ("Slabs", "m2"),
+    "SCALA": ("Stairs", "EA"), "SCALE": ("Stairs", "EA"),
+    "ARREDO": ("Furniture", "EA"), "ARREDI": ("Furniture", "EA"),
+    "IMPIANTO": ("Equipment", "EA"), "IMPIANTI": ("Equipment", "EA"),
 }
 
 # Major codes that are drawing furniture, never a purchasable element.
 ANNOTATION_CODES = {
     "ANNO", "SYMB", "TEXT", "DIMS", "NOTE", "IDEN", "TTLB", "GRID",
     "SECT", "ELEV", "DETL", "KEYN", "REVS", "PATT", "HATC", "LEGN",
+    # Spanish / Italian annotation words seen in real files.
+    "COTA", "COTAS", "NOTA", "NOTAS", "SIMBOLO", "SIMBOLOS", "TEXTO",
+    "TEXTOS", "EJE", "EJES", "NIVEL", "NIVELES", "CORTE", "CORTES",
+    "LEYENDA", "TITULO", "SIMBOLI", "QUOTE", "TESTO", "TESTI", "LEGENDA",
+    "SIMB", "ACHU", "DBJO",
 }
 
 ELEMENT = "element"

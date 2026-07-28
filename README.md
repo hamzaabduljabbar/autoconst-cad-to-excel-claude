@@ -56,12 +56,28 @@ Same drawing, every line now carries its real spec. A full worked before/after
 example is in [`examples/`](examples/). **Plan alone → accurate counts. Plan +
 schedule → accurate counts *and* specs.**
 
+> This does not OCR or auto-parse a schedule graphic — those tables are drawn
+> differently in every office and reading them is unreliable. You supply the
+> schedule as a short CSV (a few minutes for the 8–20 rows a schedule has); the
+> tool does the counting and matching, which is the tedious, error-prone part.
+
 ## Tested on real drawings
 
-Proven on real Revit, BIM and AutoCAD-electrical files. Accuracy was verified by
-converting a DWG and comparing every count against an independently exported DXF
-of the same drawing — every element matched. `scripts/test_normalise.py` holds
-the regression suite, every case taken from a real file.
+Not demo files — real project drawings, in several languages, up to 39 MB:
+
+| Drawing | What it proved |
+|---|---|
+| Revit column plan | Clean counts, HIGH confidence (30 columns) |
+| AutoCAD AIA sample | Multi-discipline split (Arch / Struct / Mech); **+ schedule → 184 specced lines at HIGH** |
+| Airport & stadium (Spanish) | Multilingual classification — 900 and 2,371 blocks categorised |
+| Electrical board | Opaque symbols → real breaker schedule via nearby text |
+| **Residence (Spanish)** | **Real CUADRO DE VANOS schedule matched to plan marks → 47 specced door/window lines** |
+| 39 MB residential tower | Handled at scale without crashing |
+
+Accuracy was verified by converting a DWG and comparing every count against an
+**independently exported DXF** of the same drawing — every element matched.
+`scripts/test_normalise.py` holds the regression suite (49 cases), each taken
+from a real file.
 
 ## Scope and honesty
 

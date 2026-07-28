@@ -557,7 +557,90 @@ def write_sheet(wb, title, headers, rows):
     return ws
 
 
-def build_workbook(doc: Drawing, source_name, out_path):
+# ------------------------------------------------------------ schedule match
+# The counts a plan gives you are accurate, but they can't say WHICH door a
+# "322" is - that spec lives in the door/window schedule, which is a separate
+# thing. When the estimator supplies the schedule (a small CSV of mark ->
+# description), we count each mark on the plan and stamp its real spec on,
+# turning LOW "verify type" lines into HIGH, priced-ready ones.
+#
+# Marks are matched two ways, best first:
+#   1. block name equals the mark   (D1 placed as a block) - exact, reliable
+#   2. a text label equals the mark (D1 written beside an exploded door)
+# Block matching is preferred because a placed block is an unambiguous object;
+# text matching is the fallback for drawings exploded into loose geometry, and
+# is flagged as such because stray "D1"s (legends, notes) can inflate a count.
+
+
+def load_schedule(path):
+    """Read a schedule CSV -> list of {mark, description, unit}.
+
+    Accepts flexible headers: the mark column may be called mark/tag/type/ref,
+    the description column description/desc/spec/detail, the unit column unit.
+    """
+    import csv
+    rows = []
+    with open(path, newline="", encoding="utf-8-sig") as fh:
+        reader = csv.DictReader(fh)
+        cols = {c.lower().strip(): c for c in (reader.fieldnames or [])}
+
+        def pick(*names):
+            for n in names:
+                if n in cols:
+                    return cols[n]
+            return None
+
+        mcol = pick("mark", "tag", "type", "ref", "code")
+        dcol = pick("description", "desc", "spec", "detail", "size")
+        ucol = pick("unit", "uom")
+        if not mcol:
+            sys.exit("Schedule CSV needs a 'mark' (or tag/type/ref) column.")
+        for r in reader:
+            mark = (r.get(mcol) or "").strip()
+            if not mark:
+                continue
+            rows.append({
+                "mark": mark,
+                "description": (r.get(dcol) or "").strip() if dcol else "",
+                "unit": (r.get(ucol) or "EA").strip() if ucol else "EA",
+            })
+    return rows
+
+
+def schedule_takeoff(block_rows, text_rows, schedule):
+    """Count each schedule mark on the plan and attach its spec. HIGH lines."""
+    block_names = Counter()
+    for b in block_rows:
+        block_names[b["block"].strip().upper()] += b["count"]
+    text_marks = Counter(t["text"].strip().upper() for t in text_rows)
+
+    out = []
+    for item in schedule:
+        key = item["mark"].strip().upper()
+        if block_names.get(key):
+            qty, method = block_names[key], "block"
+        elif text_marks.get(key):
+            qty, method = text_marks[key], "text tag"
+        else:
+            qty, method = 0, "not found"
+        note = {
+            "block": "Counted from placed blocks - reliable.",
+            "text tag": "Counted from text tags (drawing has no matching blocks) - "
+                        "a stray tag in a legend or note can inflate this; sanity-check.",
+            "not found": "This mark is in the schedule but was not found on the plan.",
+        }[method]
+        out.append({
+            "mark": item["mark"], "description": item["description"],
+            "unit": item["unit"], "qty": qty, "method": method,
+            # Spec is authored (from the schedule); the count carries the caveat.
+            "confidence": HIGH if qty and method == "block" else LOW,
+            "note": note,
+        })
+    out.sort(key=lambda r: -r["qty"])
+    return out
+
+
+def build_workbook(doc: Drawing, source_name, out_path, schedule=None):
     msp = doc.modelspace()
     block_rows, attr_keys = extract_blocks(msp)
     dim_rows = extract_dimensions(msp)
@@ -584,6 +667,27 @@ def build_workbook(doc: Drawing, source_name, out_path):
     for row in range(2, ws.max_row + 1):
         # Quantity I * Rate J -> Total K
         ws.cell(row, 11).value = f"=I{row}*J{row}"
+
+    # SCHEDULE TAKEOFF - only when the estimator supplied a schedule. This is
+    # the specced, priced-ready view: mark -> real description -> quantity.
+    sched_rows = schedule_takeoff(block_rows, text_rows, schedule) if schedule else []
+    if sched_rows:
+        write_sheet(
+            wb,
+            "Schedule Takeoff",
+            ["Item No", "Mark", "Description (from schedule)", "Unit",
+             "Quantity", "Rate", "Total", "Count Method", "Confidence", "Notes"],
+            [
+                [i, r["mark"], r["description"], r["unit"], r["qty"],
+                 None, None, r["method"], r["confidence"], r["note"]]
+                for i, r in enumerate(sched_rows, 1)
+            ],
+        )
+        sw = wb["Schedule Takeoff"]
+        for row in range(2, sw.max_row + 1):
+            sw.cell(row, 7).value = f"=E{row}*F{row}"  # Qty * Rate -> Total
+        # Put it right after Takeoff so it reads as the headline priced view.
+        wb.move_sheet("Schedule Takeoff", -(len(wb.sheetnames) - 2))
 
     # BLOCKS - every instance, every attribute. The audit trail.
     write_sheet(
@@ -656,6 +760,9 @@ def main():
     ap.add_argument("source", help="Path to a .dwg, .dgn or .dxf file")
     ap.add_argument("--out", help="Output .xlsx path (default: outputs/<name>.xlsx)")
     ap.add_argument("--keep-dxf", help="Also save the converted DXF here")
+    ap.add_argument("--schedule", help="Optional door/window/element schedule CSV "
+                    "(columns: mark, description, unit). Produces a specced, "
+                    "priced-ready 'Schedule Takeoff' sheet.")
     args = ap.parse_args()
 
     if not os.path.isfile(args.source):
@@ -672,11 +779,21 @@ def main():
             doc = ezdxf.readfile(dxf_path)
         except ezdxf.DXFStructureError as exc:
             sys.exit(f"DXF is malformed: {exc}")
-        summary, blocks, dims, texts = build_workbook(doc, os.path.basename(args.source), out_path)
+        schedule = load_schedule(args.schedule) if args.schedule else None
+        summary, blocks, dims, texts = build_workbook(
+            doc, os.path.basename(args.source), out_path, schedule=schedule)
 
     print(f"Wrote {out_path}")
     print(f"  {sum(r['qty'] for r in summary)} block instances across {len(summary)} takeoff lines")
     print(f"  {len(dims)} dimensions, {len(texts)} text objects")
+    if schedule:
+        st = schedule_takeoff(blocks, texts, schedule)
+        found = [r for r in st if r["qty"]]
+        print(f"  SCHEDULE: matched {len(found)}/{len(st)} marks -> "
+              f"{sum(r['qty'] for r in found)} specced items:")
+        for r in st:
+            tail = f"({r['method']})" if r["qty"] else "(NOT FOUND on plan)"
+            print(f"    - {r['mark']}: {r['qty']:>4}  {r['description'][:34]:34} {tail}")
     if not summary:
         # An empty takeoff is a real answer, not a failure - say so plainly so
         # nobody assumes the tool broke.

@@ -1,0 +1,5 @@
+﻿Item No,Mark,Description (from schedule),Unit,Quantity,Rate,Total,Count Method,Confidence,Notes
+1,DOOR1,"Interior door, 810 x 2100, hollow-core timber",EA,72,,=E2*F2,block,HIGH,Counted from placed blocks - reliable.
+2,GLAZ1,"Fixed window, 1200 x 1500, double-glazed",EA,45,,=E3*F3,block,HIGH,Counted from placed blocks - reliable.
+3,SILL1,"Window sill, precast concrete",EA,45,,=E4*F4,block,HIGH,Counted from placed blocks - reliable.
+4,EQB,HVAC equipment - boxed unit,EA,22,,=E5*F5,block,HIGH,Counted from placed blocks - reliable.

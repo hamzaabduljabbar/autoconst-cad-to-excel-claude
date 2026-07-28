@@ -35,9 +35,23 @@ py scripts/cad_extract.py inputs/plan.dwg --out outputs/plan-takeoff.xlsx
 ```
 
 Options: `--out <path>` (default `outputs/<name>.xlsx`), `--keep-dxf <path>` to
-save the converted DXF for inspection. Setup and the ODA install are in
-`SETUP.md`. If ODA is missing or a file cannot be read, the script says so and
-surfaces the real error — it never silently produces a half result.
+save the converted DXF for inspection, `--schedule <csv>` to add specs from a
+door/window schedule (see below). Setup and the ODA install are in `SETUP.md`.
+If ODA is missing or a file cannot be read, the script says so and surfaces the
+real error — it never silently produces a half result.
+
+## Adding a schedule for accurate specs
+
+A plan gives accurate **counts**, but not the spec of each element — that lives
+in the schedule. If the user has the door/window/element schedule, take it as a
+CSV (`mark, description, unit`) and pass `--schedule`. The tool counts each mark
+on the plan (placed blocks first, text tags as a fallback for exploded drawings)
+and produces a **Schedule Takeoff** sheet with the real spec on every line at
+HIGH confidence (block match) or LOW (text-tag fallback, which can be inflated by
+stray tags). When a user's takeoff is all LOW because the drawing has no
+attributes, ask whether they can supply the schedule — that is the path to a
+specced, priced-ready takeoff. A marks-not-found row means the schedule lists a
+mark that is not on the plan; report it rather than hiding it.
 
 ## What makes this more than a block counter
 

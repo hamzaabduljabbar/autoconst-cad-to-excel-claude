@@ -33,6 +33,29 @@ py scripts/cad_extract.py inputs/plan.dwg --out outputs/plan-takeoff.xlsx
 Full setup (including the ODA install) is in [SETUP.md](SETUP.md). How the skill
 thinks and reads its own output is in [SKILL.md](SKILL.md).
 
+## For a more accurate takeoff, add the schedule
+
+The plan gives you accurate **counts** — but it can't say *which* door a door is;
+that spec lives in the door/window/element **schedule**. Give the tool that
+schedule as a small CSV and it counts each mark on the plan and stamps on its
+real spec, turning "verify type" lines into priced-ready ones:
+
+```
+py scripts/cad_extract.py inputs/plan.dwg --out outputs/plan.xlsx --schedule schedule.csv
+```
+
+The CSV just needs a `mark` column and a `description` column (one row per door /
+window / element type). You get an extra **Schedule Takeoff** sheet:
+
+| Mark | Description (from schedule) | Qty | Confidence |
+|---|---|---|---|
+| DOOR1 | Interior door, 810 x 2100, hollow-core timber | 72 | **HIGH** |
+| GLAZ1 | Fixed window, 1200 x 1500, double-glazed | 45 | **HIGH** |
+
+Same drawing, every line now carries its real spec. A full worked before/after
+example is in [`examples/`](examples/). **Plan alone → accurate counts. Plan +
+schedule → accurate counts *and* specs.**
+
 ## Tested on real drawings
 
 Proven on real Revit, BIM and AutoCAD-electrical files. Accuracy was verified by

@@ -8,6 +8,9 @@ which is the failure mode that makes the whole tool untrustworthy.
 """
 
 from cad_extract import (
+    schedule_takeoff,
+    HIGH,
+    LOW,
     ANNOTATION,
     ELEMENT,
     UNKNOWN,
@@ -96,8 +99,38 @@ SPEC_CASES = [
 ]
 
 
+def check_schedule():
+    """Schedule matching: block match = HIGH, text-tag fallback = LOW, and a
+    mark absent from the plan is reported, not silently dropped."""
+    blocks = [
+        {"block": "DOOR1", "count": 3},
+        {"block": "DOOR1", "count": 1},   # 4 door blocks total
+        {"block": "WINDOW_TAG", "count": 2},
+    ]
+    texts = [{"text": "D1"}, {"text": "D1"}, {"text": "W9"}]  # exploded tags
+    schedule = [
+        {"mark": "DOOR1", "description": "Timber door", "unit": "EA"},
+        {"mark": "D1", "description": "Sliding door", "unit": "EA"},
+        {"mark": "ZZ9", "description": "Nonexistent", "unit": "EA"},
+    ]
+    out = {r["mark"]: r for r in schedule_takeoff(blocks, texts, schedule)}
+    problems = []
+    if not (out["DOOR1"]["qty"] == 4 and out["DOOR1"]["method"] == "block"
+            and out["DOOR1"]["confidence"] == HIGH):
+        problems.append(f"DOOR1 block match wrong: {out['DOOR1']}")
+    if not (out["D1"]["qty"] == 2 and out["D1"]["method"] == "text tag"
+            and out["D1"]["confidence"] == LOW):
+        problems.append(f"D1 text-tag match wrong: {out['D1']}")
+    if not (out["ZZ9"]["qty"] == 0 and out["ZZ9"]["method"] == "not found"):
+        problems.append(f"ZZ9 should be not found: {out['ZZ9']}")
+    return problems
+
+
 def main():
     failed = 0
+    for p in check_schedule():
+        failed += 1
+        print(f"FAIL schedule: {p}")
     for raw, expected in CASES:
         got = N(raw)
         if got != expected:
